@@ -1,25 +1,25 @@
 import type { RollEntry } from '@/lib/useRolls';
 import DieShape from './DieShape';
 
-export default function RollResult({ entry }: { entry: RollEntry | null }) {
+export default function RollResult({ entry, empty }: { entry: RollEntry | null; empty: string }) {
   const outcome = entry?.outcome;
   const critical = outcome?.groups.some((group) => group.sides === 20 && group.dice.some((die) => die.kept && die.value === 20));
 
   return (
-    <div aria-live="polite" className="flex min-h-56 flex-col justify-center">
+    <div className="roll-result" aria-live="polite">
       {!entry || !outcome ? (
-        <p className="text-center text-mist">Toque em um dado ou faça um teste. O resultado aparece aqui.</p>
+        <p className="muted">{empty}</p>
       ) : (
         <div key={entry.id} className="roll-in">
-          <p className="text-sm text-mist">
-            {entry.label} <span className="font-mono">({entry.expression})</span>
+          <p className="muted">
+            {entry.label} ({entry.expression})
           </p>
-          <p className={`font-display text-9xl font-black leading-none tabular-nums ${critical ? 'text-gold' : 'text-bone'}`}>{entry.total}</p>
-          {critical && <p className="font-semibold text-gold">20 natural: acerto crítico</p>}
-          <ul className="mt-4 flex flex-wrap items-center gap-2">
+          <p className={`roll-total ${critical ? 'critical' : ''}`}>{entry.total}</p>
+          {critical && <p className="critical">20 natural: acerto crítico</p>}
+          <ul className="roll-dice">
             {outcome.groups.flatMap((group, groupIndex) =>
               group.dice.map((die, index) => (
-                <li key={`${groupIndex}-${index}`} className={die.kept ? 'text-bone' : 'text-mist opacity-40'}>
+                <li key={`${groupIndex}-${index}`} className={die.kept ? '' : 'discarded'}>
                   <DieShape sides={group.sides} label={die.value} />
                   <span className="sr-only">
                     d{group.sides}: {die.value}
@@ -28,12 +28,7 @@ export default function RollResult({ entry }: { entry: RollEntry | null }) {
                 </li>
               )),
             )}
-            {outcome.modifier !== 0 && (
-              <li className="font-mono text-xl text-mist">
-                {outcome.modifier > 0 ? '+' : '−'}
-                {Math.abs(outcome.modifier)}
-              </li>
-            )}
+            {outcome.modifier !== 0 && <li className="muted">{outcome.modifier > 0 ? `+${outcome.modifier}` : outcome.modifier}</li>}
           </ul>
         </div>
       )}

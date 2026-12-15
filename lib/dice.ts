@@ -75,7 +75,7 @@ export function rollDice(input: string, random: () => number = Math.random): Rol
 /** Teste de Ordem Paranormal: N d20 e fica o maior. Com atributo 0, 2d20 e fica o menor. */
 export function attributeTest(attribute: number, bonus: number): string {
   const dice = attribute > 0 ? `${attribute}d20kh1` : '2d20kl1';
-  return bonus ? `${dice}+${bonus}` : dice;
+  return bonus ? `${dice}${bonus > 0 ? '+' : ''}${bonus}` : dice;
 }
 
 export function calculatePatente(nex: number): string {

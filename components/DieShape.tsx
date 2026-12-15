@@ -15,7 +15,7 @@ interface DieShapeProps {
 }
 
 /** Silhueta do dado com o valor no centro. */
-export default function DieShape({ sides, label, className = 'size-12' }: DieShapeProps) {
+export default function DieShape({ sides, label, className = 'die' }: DieShapeProps) {
   return (
     <svg viewBox="0 0 100 100" className={className} aria-hidden>
       <polygon points={SHAPES[sides] ?? SHAPES[100]} fill="currentColor" fillOpacity="0.14" stroke="currentColor" strokeWidth="4" strokeLinejoin="round" />
