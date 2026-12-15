@@ -1,7 +1,7 @@
 # Ordem VTT — escudo do mestre
 
 ## Funcionalidades
-- Cadastro/login por e-mail e senha; confirmação de e-mail respeitada.
+- Login por nome de usuário e senha. Não há cadastro pelo site: cada conta usa no Supabase o e-mail interno `<usuario>@usuarios.ordem-vtt.invalid`, e a senha é redefinida pelo painel.
 - Campanhas privadas por usuário, com nome e resumo editáveis.
 - NPCs com ocupação, aparência, papel na história, desejo e vínculos.
 - Fichas de NPCs com atributos, recursos atuais/máximos, perícias, rituais, inventário e ataques.

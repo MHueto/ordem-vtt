@@ -3,13 +3,12 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { database, errorMessage } from '@/lib/workspace';
+import { loginEmail } from '@/lib/username';
 
 export default function LoginPage() {
   const router = useRouter();
-  const [signup, setSignup] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [message, setMessage] = useState('');
   useEffect(() => {
     let active = true;
     let unsubscribe: (() => void) | undefined;
@@ -31,20 +30,17 @@ export default function LoginPage() {
     event.preventDefault();
     if (busy) return;
     const form = new FormData(event.currentTarget);
-    const email = String(form.get('email')).trim();
+    const email = loginEmail(String(form.get('username')));
     const password = String(form.get('password'));
-    setBusy(true); setError(''); setMessage('');
+    setBusy(true); setError('');
     try {
       const db = database();
-      const result = signup
-        ? await db.auth.signUp({ email, password, options: { emailRedirectTo: `${window.location.origin}/login` } })
-        : await db.auth.signInWithPassword({ email, password });
+      const result = await db.auth.signInWithPassword({ email, password });
       if (result.error) {
         const text = result.error.message;
-        throw new Error(/invalid login/i.test(text) ? 'E-mail ou senha incorretos.' : /email not confirmed/i.test(text) ? 'Confirme seu e-mail antes de entrar.' : /rate limit/i.test(text) ? 'Muitas tentativas. Aguarde alguns minutos e tente novamente.' : text);
+        throw new Error(/invalid login/i.test(text) ? 'Usuário ou senha incorretos.' : /rate limit/i.test(text) ? 'Muitas tentativas. Aguarde alguns minutos e tente novamente.' : text)
       }
       if (result.data.session) router.replace('/campaign/dashboard');
-      else setMessage('Confira seu e-mail e abra o link de confirmação. Depois volte aqui para entrar.');
     } catch (e) { setError(errorMessage(e)); }
     finally { setBusy(false); }
   }
@@ -57,15 +53,12 @@ export default function LoginPage() {
   </section><section className="auth-panel">
     <form onSubmit={submit} className="panel auth-form">
       <p className="eyebrow">ESCUDO DO MESTRE</p>
-      <h2>{signup ? 'Crie seu espaço' : 'Bem-vindo de volta'}</h2>
-      <p className="muted">{signup ? 'Use seu e-mail para guardar suas campanhas.' : 'Entre para continuar preparando sua próxima sessão.'}</p>
-      <label>E-mail<input name="email" type="email" required autoComplete="email" maxLength={254} /></label>
-      <label>Senha<input name="password" type="password" required minLength={signup ? 8 : 1} maxLength={128} autoComplete={signup ? 'new-password' : 'current-password'} /></label>
-      {signup && <p className="hint">Use pelo menos 8 caracteres.</p>}
+      <h2>Bem-vindo de volta</h2>
+      <p className="muted">Entre para continuar preparando sua próxima sessão.</p>
+      <label>Usuário<input name="username" required autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={40} /></label>
+      <label>Senha<input name="password" type="password" required maxLength={128} autoComplete="current-password" /></label>
       {error && <p role="alert" className="error">{error}</p>}
-      {message && <p role="status" className="success">{message}</p>}
-      <button className="primary" disabled={busy}>{busy ? 'Aguarde…' : signup ? 'Criar conta' : 'Entrar'}</button>
-      <button type="button" className="text-button" disabled={busy} onClick={() => { setSignup(!signup); setError(''); setMessage(''); }}>{signup ? 'Já tenho conta' : 'Ainda não tenho conta'}</button>
+      <button className="primary" disabled={busy}>{busy ? 'Aguarde…' : 'Entrar'}</button>
     </form>
     <p className="hint">Suas anotações ficam disponíveis somente na sua conta.</p>
     <p className="hint"><Link href="/dados">Rolar dados sem entrar</Link></p>
