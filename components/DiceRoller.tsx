@@ -1,60 +1,89 @@
 'use client';
-import React, { useState, useEffect } from 'react';
-import { rollDice } from '@/lib/dice';
-import { Dices } from 'lucide-react';
+import { useState, type FormEvent } from 'react';
+import type { RollEntry } from '@/lib/useRolls';
+import DieShape from './DieShape';
+import RollResult from './RollResult';
+import Stepper from './Stepper';
+import { button, field, panel } from './ui';
 
-export default function DiceRoller({ campaignId }: { campaignId: string }) {
+const DICE = [4, 6, 8, 10, 12, 20, 100];
+const signed = (value: number) => (value > 0 ? `+${value}` : String(value));
+
+interface DiceRollerProps {
+  last: RollEntry | null;
+  onRoll: (expression: string, label?: string) => string | null;
+}
+
+export default function DiceRoller({ last, onRoll }: DiceRollerProps) {
+  const [count, setCount] = useState(1);
+  const [modifier, setModifier] = useState(0);
   const [input, setInput] = useState('');
-  const [lastRoll, setLastRoll] = useState<{result: number, detail: string} | null>(null);
+  const [error, setError] = useState('');
 
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.ctrlKey && e.key === 'd') {
-        e.preventDefault();
-        document.getElementById('dice-input')?.focus();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
-
-  const handleRoll = async () => {
-    try {
-      const res = rollDice(input);
-      setLastRoll(res);
-    } catch (err: any) {
-      alert(err.message);
-    }
-  };
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    setError(onRoll(input) ?? '');
+  }
 
   return (
-    <div className="p-4 bg-[#1a1a20] border-l-4 border-rose-600 rounded-lg shadow-xl">
-      <div className="flex items-center gap-3 mb-3 text-rose-500">
-        <Dices size={20} />
-        <span className="font-bold uppercase text-xs tracking-widest">Rolagem de Dados</span>
-      </div>
-      <div className="flex gap-2">
-        <input
-          id="dice-input"
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && handleRoll()}
-          placeholder="Ex: 2d6+5"
-          className="bg-[#0f0f12] text-white border border-zinc-800 p-2 rounded focus:ring-2 ring-rose-600 outline-none w-full transition-all"
-        />
-        <button
-          onClick={handleRoll}
-          className="bg-rose-600 hover:bg-rose-500 text-white px-4 py-2 rounded font-bold transition-all active:scale-95"
-        >
-          Rolar
-        </button>
-      </div>
-      {lastRoll && (
-        <div className="mt-3 p-2 bg-[#0f0f12] rounded border border-zinc-800">
-          <div className="text-2xl font-black text-white">{lastRoll.result}</div>
-          <div className="text-xs text-zinc-500 font-mono">{lastRoll.detail}</div>
+    <section id="dados" aria-label="Rolar dados" className={`${panel} scroll-mt-4`}>
+      <h2 className="font-display text-2xl font-extrabold">Rolar dados</h2>
+      <RollResult entry={last} />
+
+      <div className="mt-4 grid grid-cols-2 gap-4">
+        <div>
+          <p className="mb-1 text-sm text-mist">Quantos dados</p>
+          <Stepper label="quantidade de dados" value={count} min={1} max={20} onChange={setCount} />
         </div>
-      )}
-    </div>
+        <div>
+          <p className="mb-1 text-sm text-mist">Somar ou subtrair</p>
+          <Stepper label="modificador" value={modifier} min={-30} max={30} format={signed} onChange={setModifier} />
+        </div>
+      </div>
+
+      <div className="mt-4 grid grid-cols-4 gap-2">
+        {DICE.map((sides) => (
+          <button
+            key={sides}
+            type="button"
+            aria-label={`Rolar ${count}d${sides}`}
+            className={`${button.ghost} flex-col py-2 ${sides === 20 ? 'col-span-2' : ''}`}
+            onClick={() => {
+              setError('');
+              onRoll(`${count}d${sides}${modifier ? signed(modifier) : ''}`);
+            }}
+          >
+            <DieShape sides={sides} label="" className="size-8 text-mist" />
+            <span className="font-mono text-sm">d{sides}</span>
+          </button>
+        ))}
+      </div>
+
+      <form onSubmit={submit} className="mt-4">
+        <label htmlFor="expressao" className="mb-1 block text-sm text-mist">
+          Ou escreva a rolagem
+        </label>
+        <div className="flex gap-2">
+          <input
+            id="expressao"
+            value={input}
+            onChange={(event) => setInput(event.target.value)}
+            placeholder="2d6+1d8+3"
+            autoComplete="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            aria-invalid={Boolean(error)}
+            aria-describedby="expressao-ajuda"
+            className={`${field} font-mono`}
+          />
+          <button type="submit" className={button.primary}>
+            Rolar
+          </button>
+        </div>
+        <p id="expressao-ajuda" role="status" className={`mt-2 text-sm ${error ? 'text-danger' : 'text-mist'}`}>
+          {error || '3d20kh1 fica com o maior; 2d20kl1 fica com o menor.'}
+        </p>
+      </form>
+    </section>
   );
 }
