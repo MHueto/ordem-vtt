@@ -19,21 +19,29 @@ export function useRolls(key: string) {
   const [entries, setEntries] = useStoredState<RollEntry[]>(`ordem:rolls:${key}`, EMPTY);
   const [last, setLast] = useState<RollEntry | null>(null);
 
-  /** Devolve a mensagem de erro quando a expressão é inválida. */
-  const roll = useCallback(
-    (expression: string, label = 'Rolagem livre'): string | null => {
-      let outcome: RollOutcome;
-      try {
-        outcome = rollDice(expression);
-      } catch (cause) {
-        return cause instanceof Error ? cause.message : 'Rolagem inválida.';
-      }
+  /** Rola e guarda no histórico. Lança Error quando a expressão é inválida. */
+  const perform = useCallback(
+    (expression: string, label = 'Rolagem livre'): RollEntry => {
+      const outcome = rollDice(expression);
       const entry: RollEntry = { id: `${Date.now()}-${Math.random()}`, label, expression: outcome.expression, total: outcome.total, outcome };
       setLast(entry);
       setEntries((previous) => [entry, ...previous].slice(0, LIMIT));
-      return null;
+      return entry;
     },
     [setEntries],
+  );
+
+  /** Como `perform`, mas devolve a mensagem de erro em vez de lançar. */
+  const roll = useCallback(
+    (expression: string, label?: string): string | null => {
+      try {
+        perform(expression, label);
+        return null;
+      } catch (cause) {
+        return cause instanceof Error ? cause.message : 'Rolagem inválida.';
+      }
+    },
+    [perform],
   );
 
   const clear = useCallback(() => {
@@ -41,5 +49,5 @@ export function useRolls(key: string) {
     setLast(null);
   }, [setEntries]);
 
-  return { entries, last, roll, clear };
+  return { entries, last, perform, roll, clear };
 }

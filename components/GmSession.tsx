@@ -51,6 +51,7 @@ export function Shell({ children, campaign }: { children: React.ReactNode; campa
   return <><a href="#main" className="skip-link">Ir para o conteúdo</a><header className="topbar">
     <Link className="brand" href="/campaign/dashboard">ORDEM <span>VTT</span></Link>
     <div className="breadcrumb"><Link href="/campaign/dashboard">Minhas campanhas</Link>{campaign && <><span>/</span><span>{campaign}</span></>}</div>
+    <nav className="topnav" aria-label="Principal"><Link href="/agentes">Agentes</Link><Link href="/campaign/dashboard">Mestre</Link></nav>
     <button className="quiet" onClick={logout} disabled={busy}>{busy ? 'Saindo…' : 'Sair'}</button>
   </header>{error && <p className="error" role="alert">{error}</p>}{children}</>;
 }

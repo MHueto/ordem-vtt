@@ -11,6 +11,11 @@
 
 - Rolagem de dados na campanha, testes de atributo nas fichas e página `/dados` sem conta. O histórico fica só no navegador.
 
+## Jogadores
+- `/agentes`: criar, duplicar, importar, exportar e excluir fichas; entrar numa campanha com código.
+- Ficha com recursos calculados, perícias, ataques, habilidades, rituais, inventário, patente e homebrew pessoal.
+- O mestre vê as fichas e rolagens da mesa na aba Jogadores. O jogador não lê nenhuma tabela do mestre (RLS em `supabase/migrations/20261216_agents.sql`).
+
 ## Configuração
 Use NEXT_PUBLIC_SUPABASE_URL e NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY (ou NEXT_PUBLIC_SUPABASE_ANON_KEY). Nunca use uma service-role key no navegador.
 Execute supabase/migrations/20261108_gm_workspace.sql uma única vez no projeto Supabase. O script cria as tabelas gm_campaigns e gm_entries; não altera tabelas legadas. No editor de consultas da Vercel, que aceita apenas uma instrução, envolva o conteúdo entre BEGIN/COMMIT em um bloco DO $migration$ BEGIN ... END; $migration$.

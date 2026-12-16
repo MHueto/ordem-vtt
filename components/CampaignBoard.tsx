@@ -2,19 +2,23 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
-import { Dices, Users, MapPin, NotebookPen, LayoutDashboard, Archive, Plus, Search, LockKeyhole } from 'lucide-react';
+import { Dices, Swords, UserRound, Users, MapPin, NotebookPen, LayoutDashboard, Archive, Plus, Search, LockKeyhole } from 'lucide-react';
 import { database, errorMessage, labels, type Campaign, type Entry, type Kind } from '@/lib/workspace';
 import { Shell, useOwner } from './GmSession';
 import EntryEditor from './EntryEditor';
 import NpcSheet, { SheetSummary } from './NpcSheet';
 import DicePanel from './DicePanel';
+import CampaignPlayers from './CampaignPlayers';
+import Combat from './Combat';
 
-type View = 'overview' | Kind | 'dice' | 'archive';
+type View = 'overview' | Kind | 'players' | 'combat' | 'dice' | 'archive';
 const tabs = [
   { id: 'overview', label: 'Visão geral', Icon: LayoutDashboard },
   { id: 'npc', label: 'NPCs', Icon: Users },
   { id: 'location', label: 'Locais', Icon: MapPin },
   { id: 'note', label: 'Anotações', Icon: NotebookPen },
+  { id: 'players', label: 'Jogadores', Icon: UserRound },
+  { id: 'combat', label: 'Combate', Icon: Swords },
   { id: 'dice', label: 'Dados', Icon: Dices },
   { id: 'archive', label: 'Arquivados', Icon: Archive },
 ] as const;
@@ -97,11 +101,11 @@ export default function CampaignBoard() {
     <nav aria-label="Seções da campanha">{tabs.map(({ id: tab, label, Icon }) => <button key={tab} aria-current={view === tab ? 'page' : undefined} disabled={!!editor || !!sheetEntry || editCampaign || busy} onClick={() => navigate(tab)}><Icon size={18} aria-hidden /><span>{label}</span>{['npc', 'location', 'note'].includes(tab) && <span className="count">{live.filter(e => e.kind === tab).length}</span>}</button>)}</nav>
     <p className="private"><LockKeyhole size={16} aria-hidden />Conteúdo privado do mestre</p>
   </aside><main id="main" className="board">
-    <div className="page-heading"><div><p className="eyebrow">PREPARAÇÃO DE SESSÃO</p><h1>{tabs.find(t => t.id === view)?.label}</h1><p className="muted">{view === 'overview' ? 'O que você precisa, a um olhar de distância.' : view === 'npc' ? 'Pessoas, motivações e segredos da sua história.' : view === 'location' ? 'Os lugares onde a história acontece.' : view === 'note' ? 'Pistas, acontecimentos e lembretes para narrar.' : view === 'dice' ? 'Role sem sair da campanha.' : 'Registros guardados. Restaure quando precisar.'}</p></div>
+    <div className="page-heading"><div><p className="eyebrow">PREPARAÇÃO DE SESSÃO</p><h1>{tabs.find(t => t.id === view)?.label}</h1><p className="muted">{view === 'overview' ? 'O que você precisa, a um olhar de distância.' : view === 'npc' ? 'Pessoas, motivações e segredos da sua história.' : view === 'location' ? 'Os lugares onde a história acontece.' : view === 'note' ? 'Pistas, acontecimentos e lembretes para narrar.' : view === 'dice' ? 'Role sem sair da campanha.' : view === 'players' ? 'Fichas e rolagens de quem está na mesa.' : view === 'combat' ? 'Iniciativa e turnos.' : 'Registros guardados. Restaure quando precisar.'}</p></div>
       {!editor && !sheetEntry && (view === 'npc' || view === 'location' || view === 'note') && <button className="primary" onClick={() => { setEditor({ kind: view, entry: null }); setNotice(''); }}><Plus size={18} aria-hidden />{view === 'npc' ? 'Novo NPC' : view === 'location' ? 'Novo local' : 'Nova anotação'}</button>}
     </div>
     {error && <p className="error" role="alert">{error}</p>}{notice && <p className="success" role="status">{notice}</p>}
-    {sheetEntry ? <NpcSheet key={sheetEntry.id} entry={sheetEntry} onSaved={saved} onClose={() => setSheetEntry(null)} /> : editor ? <EntryEditor key={editor.entry?.id || editor.kind} {...editor} campaignId={id} owner={owner} locations={locations} onSaved={saved} onClose={() => setEditor(null)} /> : view === 'dice' ? <DicePanel storageKey={id} /> : view === 'overview' ? <>
+    {sheetEntry ? <NpcSheet key={sheetEntry.id} entry={sheetEntry} onSaved={saved} onClose={() => setSheetEntry(null)} /> : editor ? <EntryEditor key={editor.entry?.id || editor.kind} {...editor} campaignId={id} owner={owner} locations={locations} onSaved={saved} onClose={() => setEditor(null)} /> : view === 'players' ? <CampaignPlayers campaignId={id} /> : view === 'combat' ? <Combat campaignId={id} /> : view === 'dice' ? <DicePanel storageKey={id} /> : view === 'overview' ? <>
       <div className="stats">{(['npc', 'location', 'note'] as Kind[]).map(kind => <button key={kind} onClick={() => navigate(kind)}><span className="stat-number">{live.filter(e => e.kind === kind).length.toString().padStart(2, '0')}</span><span>{labels[kind]} <span aria-hidden>↗</span></span></button>)}</div>
       <section className="panel"><div className="section-heading"><h2>A história até aqui</h2>{!editCampaign && <button onClick={() => setEditCampaign(true)}>Editar campanha</button>}</div>
         {editCampaign ? <form onSubmit={updateCampaign}><label>Nome<input name="name" required maxLength={120} defaultValue={campaign.name} autoFocus /></label><label>Resumo para o mestre<textarea name="description" maxLength={10000} rows={8} defaultValue={campaign.description} /></label><div className="actions"><button className="primary" disabled={busy}>{busy ? 'Salvando…' : 'Salvar campanha'}</button><button type="button" disabled={busy} onClick={() => setEditCampaign(false)}>Cancelar</button></div></form> : <p className="prose">{campaign.description || 'Use este espaço para guardar a premissa, o conflito central e o ponto em que a sessão parou.'}</p>}
