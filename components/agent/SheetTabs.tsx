@@ -13,11 +13,12 @@ const TABS = ['Combate', 'Habilidades', 'Rituais', 'Inventário', 'Descrição',
 const CATEGORIES = ['0', 'I', 'II', 'III', 'IV'];
 
 export interface TabsProps extends SheetProps {
+  readOnly?: boolean;
   homebrew: Homebrew[];
   onSaveHomebrew?: (kind: HomebrewKind, item: { id: string; name: string }) => void;
 }
 
-export default function SheetTabs({ agent, change, roll, homebrew, onSaveHomebrew }: TabsProps) {
+export default function SheetTabs({ agent, change, roll, homebrew, onSaveHomebrew, readOnly = false }: TabsProps) {
   const [tab, setTab] = useState<(typeof TABS)[number]>('Combate');
   const [notice, setNotice] = useState('');
   const [critical, setCritical] = useState<string[]>([]);
@@ -59,6 +60,7 @@ export default function SheetTabs({ agent, change, roll, homebrew, onSaveHomebre
         </p>
       )}
 
+      <fieldset className="plain" disabled={readOnly}>
       {tab === 'Combate' && (
         <Collection<Attack>
           kind="attacks" items={agent.attacks} empty="Nenhum ataque cadastrado." addLabel="Adicionar ataque" {...shared}
@@ -216,6 +218,7 @@ export default function SheetTabs({ agent, change, roll, homebrew, onSaveHomebre
       )}
 
       {tab === 'Anotações' && <TextField area label="Anotações da missão" value={agent.notes} onChange={(notes) => set({ notes })} />}
+      </fieldset>
     </section>
   );
 }

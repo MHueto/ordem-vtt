@@ -12,17 +12,20 @@ export default function CampaignPlayers({ campaignId }: { campaignId: string }) 
   const [code, setCode] = useState('');
   const [agents, setAgents] = useState<AgentRow[]>([]);
   const [rolls, setRolls] = useState<RollRow[]>([]);
+  const [hidden, setHidden] = useState<string[]>([]);
   const [error, setError] = useState('');
 
   const load = useCallback(async () => {
     const db = database();
-    const [invite, members, history] = await Promise.all([
+    const [invite, members, history, privacy] = await Promise.all([
       db.from('gm_invites').select('code').eq('campaign_id', campaignId).maybeSingle(),
       db.from('campaign_agents').select('agents(*)').eq('campaign_id', campaignId).order('joined_at'),
       db.from('campaign_rolls').select('*').eq('campaign_id', campaignId).order('created_at', { ascending: false }).limit(40),
+      db.from('gm_private_agents').select('agent_id').eq('campaign_id', campaignId),
     ]);
-    const failure = invite.error ?? members.error ?? history.error;
+    const failure = invite.error ?? members.error ?? history.error ?? privacy.error;
     if (failure) return setError(errorMessage(failure));
+    setHidden((privacy.data ?? []).map((row) => row.agent_id as string));
     setCode(invite.data?.code ?? '');
     setAgents((members.data ?? []).map((row) => row.agents as unknown as AgentRow).filter(Boolean));
     setRolls((history.data as RollRow[] | null) ?? []);
@@ -54,6 +57,17 @@ export default function CampaignPlayers({ campaignId }: { campaignId: string }) 
     else setCode(value);
   }
 
+  async function togglePrivate(row: AgentRow) {
+    const table = database().from('gm_private_agents');
+    const isPrivate = hidden.includes(row.id);
+    const { error: saveError } = isPrivate
+      ? await table.delete().eq('campaign_id', campaignId).eq('agent_id', row.id)
+      : await table.insert({ campaign_id: campaignId, agent_id: row.id });
+    if (saveError) return setError(errorMessage(saveError));
+    setError('');
+    setHidden((previous) => (isPrivate ? previous.filter((id) => id !== row.id) : [...previous, row.id]));
+  }
+
   async function remove(row: AgentRow) {
     if (!confirm(`Remover "${row.data.name}" da campanha? A ficha continua com o jogador.`)) return;
     const { error: removeError } = await database().from('campaign_agents').delete().eq('campaign_id', campaignId).eq('agent_id', row.id);
@@ -72,7 +86,7 @@ export default function CampaignPlayers({ campaignId }: { campaignId: string }) 
         <div className="section-heading">
           <div>
             <h2>Convite</h2>
-            <p className="muted">Quem entra com o código não vê NPCs, locais, anotações nem outras fichas.</p>
+            <p className="muted">Os jogadores não veem NPCs, locais nem anotações. Eles consultam as fichas uns dos outros, menos as privadas.</p>
           </div>
           <button type="button" onClick={newCode}>
             {code ? 'Trocar código' : 'Gerar código'}
@@ -105,10 +119,14 @@ export default function CampaignPlayers({ campaignId }: { campaignId: string }) 
                 <div><dt>Defesa</dt><dd>{defense(agent)}</dd></div>
               </dl>
               {agent.conditions && <p>Condições: {agent.conditions}</p>}
+              <p className="muted">{hidden.includes(row.id) ? 'Privada: só o dono e você veem.' : 'Visível para a mesa.'}</p>
               <div className="actions">
                 <Link className="open-sheet" href={`/agentes/${row.id}`}>
                   Abrir ficha
                 </Link>
+                <button type="button" aria-pressed={hidden.includes(row.id)} onClick={() => togglePrivate(row)}>
+                  {hidden.includes(row.id) ? 'Liberar para a mesa' : 'Tornar privada'}
+                </button>
                 <button type="button" onClick={() => remove(row)}>
                   Remover
                 </button>

@@ -14,7 +14,7 @@
 ## Jogadores
 - `/agentes`: criar, duplicar, importar, exportar e excluir fichas; entrar numa campanha com código.
 - Ficha com recursos calculados, perícias, ataques, habilidades, rituais, inventário, patente e homebrew pessoal.
-- O mestre vê as fichas e rolagens da mesa na aba Jogadores. O jogador não lê nenhuma tabela do mestre (RLS em `supabase/migrations/20261216_agents.sql`).
+- O mestre vê as fichas e rolagens da mesa na aba Jogadores. Jogadores da mesma campanha consultam as fichas uns dos outros (só leitura), menos as que o mestre marcar como privadas. O jogador não lê nenhuma tabela do mestre (RLS em `supabase/migrations/20261216_agents.sql`).
 
 ## Configuração
 Use NEXT_PUBLIC_SUPABASE_URL e NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY (ou NEXT_PUBLIC_SUPABASE_ANON_KEY). Nunca use uma service-role key no navegador.

@@ -8,27 +8,34 @@ import { database, errorMessage } from '@/lib/workspace';
 import { Shell, useOwner } from './GmSession';
 
 interface Membership { campaign_id: string; campaign_name: string; agent_id: string }
+interface Peer { campaign_id: string; agents: AgentRow }
 
 export default function AgentList() {
   const owner = useOwner();
   const router = useRouter();
   const [agents, setAgents] = useState<AgentRow[] | null>(null);
   const [memberships, setMemberships] = useState<Membership[]>([]);
+  const [peers, setPeers] = useState<Peer[]>([]);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
     const db = database();
-    const [list, campaigns] = await Promise.all([
+    const [list, campaigns, table] = await Promise.all([
       // O mestre enxerga fichas dos jogadores, por isso o filtro pelo dono.
       db.from('agents').select('*').eq('owner_id', owner).order('updated_at', { ascending: false }),
       db.rpc('my_campaigns'),
+      // O banco só devolve as fichas que o mestre não privou.
+      db.from('campaign_agents').select('campaign_id, agents(*)'),
     ]);
-    if (list.error || campaigns.error) setError(errorMessage(list.error ?? campaigns.error));
+    const failure = list.error ?? campaigns.error ?? table.error;
+    if (failure) setError(errorMessage(failure));
     else setError('');
     setAgents((list.data as AgentRow[] | null) ?? []);
     setMemberships((campaigns.data as Membership[] | null) ?? []);
+    const rows = (table.data ?? []) as unknown as Peer[];
+    setPeers(rows.filter((row) => row.agents && row.agents.owner_id !== owner));
   }, [owner]);
 
   useEffect(() => {
@@ -176,6 +183,34 @@ export default function AgentList() {
                 );
               })}
             </div>
+
+            {[...new Map(memberships.map((item) => [item.campaign_id, item.campaign_name]))].map(([campaignId, campaignName]) => {
+              const others = peers.filter((peer) => peer.campaign_id === campaignId);
+              return (
+                <section key={campaignId} className="panel rolls-panel">
+                  <h2>Mesa: {campaignName}</h2>
+                  {!others.length && <p className="muted">Nenhuma ficha de colega disponível.</p>}
+                  <ul className="peers">
+                    {others.map((peer) => {
+                      const agent = normalizeAgent(peer.agents.data);
+                      return (
+                        <li key={peer.agents.id}>
+                          <span>
+                            <strong>{agent.name || 'Sem nome'}</strong>
+                            <small className="muted">
+                              {agent.player || 'Jogador'} · {agent.className} · NEX {agent.nex}%
+                            </small>
+                          </span>
+                          <Link className="open-sheet" href={`/agentes/${peer.agents.id}`}>
+                            Consultar ficha
+                          </Link>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </section>
+              );
+            })}
 
             <section className="panel create-panel join-panel">
               <h2>Entrar em uma campanha</h2>

@@ -21,12 +21,16 @@ export default function AgentView() {
   const [homebrew, setHomebrew] = useState<Homebrew[]>([]);
   const [rollError, setRollError] = useState('');
   const [visible, setVisible] = useState(false);
+  const [isGm, setIsGm] = useState(false);
 
   useEffect(() => {
     let active = true;
     const db = database();
     db.from('campaign_agents').select('campaign_id').eq('agent_id', id).then(({ data }) => {
       if (active && data) setCampaigns(data.map((row) => row.campaign_id as string));
+    });
+    db.rpc('is_agent_gm', { target: id }).then(({ data }) => {
+      if (active) setIsGm(data === true);
     });
     db.from('homebrew').select('*').then(({ data }) => {
       if (active && data) setHomebrew(data as Homebrew[]);
@@ -68,7 +72,9 @@ export default function AgentView() {
     else setHomebrew((previous) => [...previous, data as Homebrew]);
   }
 
-  const back = ownerId && ownerId !== user ? { href: campaigns[0] ? `/campaign/${campaigns[0]}` : '/campaign/dashboard', label: 'Voltar à campanha' } : { href: '/agentes', label: 'Meus agentes' };
+  // Só o dono e o mestre editam; o banco também recusa gravação de outra pessoa.
+  const readOnly = ownerId !== user && !isGm;
+  const back = isGm && ownerId !== user ? { href: campaigns[0] ? `/campaign/${campaigns[0]}` : '/campaign/dashboard', label: 'Voltar à campanha' } : { href: '/agentes', label: 'Meus agentes' };
 
   return (
     <Shell>
@@ -93,11 +99,18 @@ export default function AgentView() {
           !error && <p role="status">Carregando ficha…</p>
         ) : (
           <>
-            <Identity agent={agent} change={change} roll={roll} />
+            {readOnly && <p className="notice">Consulta: só o dono e o mestre podem alterar esta ficha.</p>}
+            <fieldset className="plain" disabled={readOnly}>
+              <Identity agent={agent} change={change} roll={roll} />
+            </fieldset>
             <div className="agent-columns">
-              <Vitals agent={agent} change={change} roll={roll} />
-              <Skills agent={agent} change={change} roll={roll} />
-              <SheetTabs agent={agent} change={change} roll={roll} homebrew={homebrew} onSaveHomebrew={(kind, item) => void saveHomebrew(kind, item)} />
+              <fieldset className="plain" disabled={readOnly}>
+                <Vitals agent={agent} change={change} roll={roll} />
+              </fieldset>
+              <fieldset className="plain" disabled={readOnly}>
+                <Skills agent={agent} change={change} roll={roll} />
+              </fieldset>
+              <SheetTabs agent={agent} change={change} roll={roll} readOnly={readOnly} homebrew={homebrew} onSaveHomebrew={readOnly ? undefined : (kind, item) => void saveHomebrew(kind, item)} />
             </div>
           </>
         )}
